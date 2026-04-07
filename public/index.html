@@ -1,0 +1,2646 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>gstack 是什么？- 普通人也能懂的解释</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&family=Space+Mono:wght@400;700&family=Outfit:wght@300;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #0d0d12;
+            --bg-card: #16161f;
+            --bg-card-hover: #1e1e2a;
+            --accent-green: #00e676;
+            --accent-green-dim: rgba(0, 230, 118, 0.15);
+            --accent-purple: #b388ff;
+            --accent-blue: #448aff;
+            --accent-orange: #ffab40;
+            --accent-pink: #ff4081;
+            --accent-red: #ff5252;
+            --text-primary: #f5f5f7;
+            --text-secondary: #8b8b96;
+            --text-muted: #5c5c66;
+            --border-subtle: rgba(255,255,255,0.06);
+            --border-card: rgba(255,255,255,0.08);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Noto Sans SC', 'Outfit', sans-serif;
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            min-height: 100vh;
+            line-height: 1.7;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .noise-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0.025;
+            pointer-events: none;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+            z-index: 1000;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 0 24px;
+        }
+
+        /* Header Navigation */
+        .nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            padding: 16px 24px;
+            background: rgba(13, 13, 18, 0.8);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border-subtle);
+            z-index: 100;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .nav-brand {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-family: 'Space Mono', monospace;
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        .nav-brand span {
+            color: var(--accent-green);
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 24px;
+        }
+
+        .nav-links a {
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 13px;
+            transition: color 0.2s;
+        }
+
+        .nav-links a:hover {
+            color: var(--text-primary);
+        }
+
+        /* Hero Section */
+        .hero {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 120px 24px 80px;
+            position: relative;
+        }
+
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--accent-green-dim);
+            border: 1px solid rgba(0, 230, 118, 0.25);
+            padding: 8px 16px;
+            border-radius: 100px;
+            font-size: 12px;
+            color: var(--accent-green);
+            margin-bottom: 32px;
+            font-family: 'Space Mono', monospace;
+            letter-spacing: 0.5px;
+        }
+
+        .hero-badge::before {
+            content: '';
+            width: 6px;
+            height: 6px;
+            background: var(--accent-green);
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(0.8); }
+        }
+
+        .hero h1 {
+            font-family: 'Outfit', sans-serif;
+            font-size: clamp(56px, 12vw, 120px);
+            font-weight: 900;
+            line-height: 0.95;
+            margin-bottom: 24px;
+            letter-spacing: -3px;
+        }
+
+        .hero h1 .g {
+            color: var(--accent-green);
+        }
+
+        .hero h1 .stack {
+            color: var(--text-primary);
+        }
+
+        .hero-subtitle {
+            font-size: 18px;
+            color: var(--text-secondary);
+            max-width: 480px;
+            margin: 0 auto 48px;
+            line-height: 1.8;
+        }
+
+        /* Intro Card */
+        .intro-card {
+            background: linear-gradient(135deg, var(--bg-card) 0%, rgba(0, 230, 118, 0.03) 100%);
+            border: 1px solid var(--border-card);
+            border-radius: 24px;
+            padding: 48px;
+            max-width: 640px;
+            margin: 0 auto 60px;
+            text-align: left;
+        }
+
+        .intro-card h2 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .intro-card h2::before {
+            content: '🤔';
+        }
+
+        .intro-card p {
+            color: var(--text-secondary);
+            font-size: 15px;
+            line-height: 1.8;
+            margin-bottom: 16px;
+        }
+
+        .intro-card p:last-child {
+            margin-bottom: 0;
+        }
+
+        .intro-card strong {
+            color: var(--text-primary);
+            font-weight: 500;
+        }
+
+        .highlight {
+            color: var(--accent-green);
+            font-weight: 500;
+        }
+
+        /* Stats Row */
+        .stats-row {
+            display: flex;
+            justify-content: center;
+            gap: 32px;
+            flex-wrap: wrap;
+            margin-top: 40px;
+        }
+
+        .stat-card {
+            text-align: center;
+            padding: 20px 28px;
+            background: var(--bg-card);
+            border-radius: 16px;
+            border: 1px solid var(--border-card);
+            min-width: 140px;
+            transition: all 0.3s ease;
+        }
+
+        .stat-card:hover {
+            border-color: var(--accent-green);
+            transform: translateY(-4px);
+            background: var(--bg-card-hover);
+        }
+
+        .stat-number {
+            font-family: 'Outfit', sans-serif;
+            font-size: 40px;
+            font-weight: 800;
+            color: var(--accent-green);
+            line-height: 1;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-top: 8px;
+            letter-spacing: 0.3px;
+        }
+
+        /* Scroll Indicator */
+        .scroll-hint {
+            position: absolute;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-muted);
+            font-size: 12px;
+            animation: bounce 2s infinite;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateX(-50%) translateY(0); }
+            50% { transform: translateX(-50%) translateY(8px); }
+        }
+
+        .scroll-hint svg {
+            width: 20px;
+            height: 20px;
+        }
+
+        /* Section Styles */
+        .section {
+            padding: 100px 0;
+        }
+
+        .section-header {
+            text-align: center;
+            margin-bottom: 48px;
+        }
+
+        .section-label {
+            font-family: 'Space Mono', monospace;
+            font-size: 11px;
+            color: var(--accent-purple);
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            margin-bottom: 12px;
+        }
+
+        .section-title {
+            font-family: 'Outfit', sans-serif;
+            font-size: clamp(32px, 5vw, 44px);
+            font-weight: 800;
+            margin-bottom: 12px;
+        }
+
+        .section-desc {
+            color: var(--text-secondary);
+            max-width: 480px;
+            margin: 0 auto;
+            font-size: 15px;
+        }
+
+        /* Analogy Section */
+        .analogy-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .analogy-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-card);
+            border-radius: 20px;
+            padding: 32px;
+            transition: all 0.3s ease;
+        }
+
+        .analogy-card:hover {
+            border-color: rgba(255,255,255,0.15);
+            transform: translateY(-4px);
+        }
+
+        .analogy-icon {
+            font-size: 40px;
+            margin-bottom: 16px;
+        }
+
+        .analogy-card h3 {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .analogy-card p {
+            color: var(--text-secondary);
+            font-size: 14px;
+            line-height: 1.7;
+        }
+
+        /* Comparison Visual */
+        .comparison-visual {
+            background: var(--bg-card);
+            border: 1px solid var(--border-card);
+            border-radius: 24px;
+            padding: 48px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .comparison-row {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            gap: 32px;
+            align-items: center;
+        }
+
+        @media (max-width: 700px) {
+            .comparison-row {
+                grid-template-columns: 1fr;
+                gap: 24px;
+            }
+            .comparison-arrow {
+                transform: rotate(90deg);
+            }
+        }
+
+        .comparison-side {
+            text-align: center;
+        }
+
+        .comparison-side h4 {
+            font-size: 14px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 24px;
+        }
+
+        .comparison-side.old h4 {
+            color: var(--accent-red);
+        }
+
+        .comparison-side.new h4 {
+            color: var(--accent-green);
+        }
+
+        .team-visual {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+
+        .person-mini {
+            width: 44px;
+            height: 44px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+
+        .person-mini.ceo { background: linear-gradient(135deg, var(--accent-orange) 0%, #e69500 100%); }
+        .person-mini.eng { background: linear-gradient(135deg, var(--accent-blue) 0%, #1565c0 100%); }
+        .person-mini.design { background: linear-gradient(135deg, var(--accent-pink) 0%, #c2185b 100%); }
+        .person-mini.qa { background: linear-gradient(135deg, var(--accent-purple) 0%, #7c4dff 100%); }
+        .person-mini.sec { background: linear-gradient(135deg, var(--accent-red) 0%, #c62828 100%); }
+        .person-mini.rel { background: linear-gradient(135deg, var(--accent-green) 0%, #00a152 100%); }
+
+        .single-you {
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent-green) 0%, #00a152 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            margin: 0 auto;
+            box-shadow: 0 0 40px rgba(0, 230, 118, 0.3);
+        }
+
+        .comparison-label {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-top: 12px;
+        }
+
+        .comparison-arrow {
+            font-size: 32px;
+            color: var(--accent-green);
+        }
+
+        /* Commands Section */
+        .commands-intro {
+            text-align: center;
+            max-width: 560px;
+            margin: 0 auto 48px;
+            color: var(--text-secondary);
+            font-size: 15px;
+        }
+
+        .commands-intro code {
+            background: rgba(0, 230, 118, 0.1);
+            color: var(--accent-green);
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-family: 'Space Mono', monospace;
+            font-size: 13px;
+        }
+
+        /* Accordion Styles */
+        .accordion {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .accordion-item {
+            background: var(--bg-card);
+            border: 1px solid var(--border-card);
+            border-radius: 16px;
+            margin-bottom: 12px;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .accordion-item:hover {
+            border-color: rgba(255,255,255,0.12);
+        }
+
+        .accordion-item.active {
+            border-color: rgba(0, 230, 118, 0.3);
+        }
+
+        .accordion-header {
+            padding: 20px 24px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .accordion-header:hover {
+            background: rgba(255,255,255,0.02);
+        }
+
+        .accordion-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            flex-shrink: 0;
+        }
+
+        .accordion-icon.orange { background: rgba(255, 171, 64, 0.15); }
+        .accordion-icon.blue { background: rgba(68, 138, 255, 0.15); }
+        .accordion-icon.pink { background: rgba(255, 64, 129, 0.15); }
+        .accordion-icon.purple { background: rgba(179, 136, 255, 0.15); }
+        .accordion-icon.green { background: rgba(0, 230, 118, 0.15); }
+        .accordion-icon.red { background: rgba(255, 82, 82, 0.15); }
+
+        .accordion-title {
+            flex: 1;
+        }
+
+        .accordion-title h4 {
+            font-size: 15px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .accordion-title code {
+            font-family: 'Space Mono', monospace;
+            font-size: 12px;
+            color: var(--accent-green);
+            background: rgba(0, 230, 118, 0.08);
+            padding: 2px 8px;
+            border-radius: 4px;
+        }
+
+        .accordion-meta {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .accordion-arrow {
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.3s ease;
+            color: var(--text-muted);
+        }
+
+        .accordion-item.active .accordion-arrow {
+            transform: rotate(180deg);
+            color: var(--accent-green);
+        }
+
+        .accordion-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease;
+        }
+
+        .accordion-item.active .accordion-content {
+            max-height: 400px;
+        }
+
+        .accordion-body {
+            padding: 0 24px 24px;
+            border-top: 1px solid var(--border-subtle);
+            padding-top: 20px;
+        }
+
+        .accordion-body p {
+            color: var(--text-secondary);
+            font-size: 14px;
+            line-height: 1.7;
+            margin-bottom: 16px;
+        }
+
+        .accordion-body .example {
+            background: rgba(0,0,0,0.3);
+            border-radius: 8px;
+            padding: 12px 16px;
+            font-family: 'Space Mono', monospace;
+            font-size: 12px;
+            color: var(--text-primary);
+        }
+
+        .accordion-body .example::before {
+            content: '使用示例：';
+            display: block;
+            color: var(--accent-purple);
+            font-family: 'Noto Sans SC', sans-serif;
+            margin-bottom: 8px;
+            font-size: 11px;
+        }
+
+        /* Tooltip */
+        .tooltip {
+            position: relative;
+            border-bottom: 1px dashed var(--text-muted);
+            cursor: help;
+        }
+
+        .tooltip::after {
+            content: attr(data-tip);
+            position: absolute;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--text-primary);
+            color: var(--bg-dark);
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            white-space: nowrap;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s;
+            z-index: 10;
+        }
+
+        .tooltip:hover::after {
+            opacity: 1;
+        }
+
+        /* Quote Section */
+        .quote-section {
+            padding: 80px 0;
+            background: linear-gradient(180deg, transparent 0%, rgba(179, 136, 255, 0.03) 50%, transparent 100%);
+        }
+
+        .quote-card {
+            max-width: 680px;
+            margin: 0 auto;
+            text-align: center;
+            padding: 48px;
+            background: linear-gradient(135deg, rgba(179, 136, 255, 0.08) 0%, rgba(68, 138, 255, 0.05) 100%);
+            border: 1px solid rgba(179, 136, 255, 0.2);
+            border-radius: 24px;
+            position: relative;
+        }
+
+        .quote-card::before {
+            content: '"';
+            position: absolute;
+            top: 16px;
+            left: 24px;
+            font-size: 72px;
+            color: rgba(179, 136, 255, 0.2);
+            font-family: serif;
+            line-height: 1;
+        }
+
+        .quote-text {
+            font-size: 20px;
+            font-weight: 400;
+            line-height: 1.7;
+            margin-bottom: 24px;
+            font-style: italic;
+            color: var(--text-primary);
+        }
+
+        .quote-author {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .quote-author strong {
+            color: var(--accent-purple);
+        }
+
+        /* Use Cases Grid */
+        .usecase-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 16px;
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .usecase-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-card);
+            border-radius: 16px;
+            padding: 24px;
+            transition: all 0.3s ease;
+        }
+
+        .usecase-card:hover {
+            border-color: var(--accent-green);
+            transform: translateY(-2px);
+        }
+
+        .usecase-step {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            background: var(--accent-green-dim);
+            color: var(--accent-green);
+            border-radius: 50%;
+            font-size: 12px;
+            font-weight: 700;
+            margin-bottom: 12px;
+        }
+
+        .usecase-card h4 {
+            font-size: 15px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .usecase-card p {
+            font-size: 13px;
+            color: var(--text-secondary);
+            line-height: 1.6;
+        }
+
+        .usecase-card code {
+            font-family: 'Space Mono', monospace;
+            font-size: 11px;
+            color: var(--accent-green);
+            background: rgba(0, 230, 118, 0.08);
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+
+        /* Pros Cons */
+        .proscons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        @media (max-width: 600px) {
+            .proscons {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .proscons-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-card);
+            border-radius: 20px;
+            padding: 32px;
+        }
+
+        .proscons-card.pros {
+            border-color: rgba(0, 230, 118, 0.2);
+        }
+
+        .proscons-card.cons {
+            border-color: rgba(255, 82, 82, 0.2);
+        }
+
+        .proscons-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .proscons-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+        }
+
+        .proscons-card.pros .proscons-icon {
+            background: var(--accent-green-dim);
+        }
+
+        .proscons-card.cons .proscons-icon {
+            background: rgba(255, 82, 82, 0.15);
+        }
+
+        .proscons-title {
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .proscons-card.pros .proscons-title {
+            color: var(--accent-green);
+        }
+
+        .proscons-card.cons .proscons-title {
+            color: var(--accent-red);
+        }
+
+        .proscons-list {
+            list-style: none;
+        }
+
+        .proscons-list li {
+            padding: 10px 0;
+            font-size: 14px;
+            color: var(--text-secondary);
+            border-bottom: 1px solid var(--border-subtle);
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .proscons-list li:last-child {
+            border-bottom: none;
+        }
+
+        .proscons-list li::before {
+            content: '→';
+            color: var(--text-muted);
+            flex-shrink: 0;
+        }
+
+        .proscons-card.cons .proscons-list li::before {
+            content: '⚠';
+            font-size: 12px;
+        }
+
+        /* CTA Section */
+        .cta-section {
+            text-align: center;
+            padding: 100px 0;
+            background: linear-gradient(180deg, transparent 0%, rgba(0, 230, 118, 0.03) 100%);
+        }
+
+        .cta-section h2 {
+            font-family: 'Outfit', sans-serif;
+            font-size: clamp(28px, 4vw, 36px);
+            font-weight: 800;
+            margin-bottom: 16px;
+        }
+
+        .cta-section p {
+            color: var(--text-secondary);
+            max-width: 480px;
+            margin: 0 auto 40px;
+            font-size: 15px;
+        }
+
+        .cta-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .cta-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 14px 28px;
+            border-radius: 100px;
+            font-size: 14px;
+            font-weight: 600;
+            text-decoration: none;
+            transition: all 0.3s ease;
+        }
+
+        .cta-btn.primary {
+            background: linear-gradient(135deg, var(--accent-green) 0%, #00a152 100%);
+            color: var(--bg-dark);
+        }
+
+        .cta-btn.primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(0, 230, 118, 0.3);
+        }
+
+        .cta-btn.secondary {
+            background: var(--bg-card);
+            color: var(--text-primary);
+            border: 1px solid var(--border-card);
+        }
+
+        .cta-btn.secondary:hover {
+            border-color: var(--text-muted);
+            transform: translateY(-2px);
+        }
+
+        .cta-btn svg {
+            width: 18px;
+            height: 18px;
+        }
+
+        /* Footer */
+        footer {
+            text-align: center;
+            padding: 48px;
+            color: var(--text-muted);
+            font-size: 12px;
+            border-top: 1px solid var(--border-subtle);
+        }
+
+        footer a {
+            color: var(--text-secondary);
+            text-decoration: none;
+        }
+
+        footer a:hover {
+            color: var(--accent-green);
+        }
+
+        /* Animations */
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-8px); }
+        }
+
+        .float {
+            animation: float 4s ease-in-out infinite;
+        }
+
+        /* Glossary Tooltip Styles */
+        .glossary-term {
+            position: relative;
+            display: inline;
+        }
+
+        .glossary-term::after {
+            content: attr(data-definition);
+            position: absolute;
+            bottom: calc(100% + 8px);
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--text-primary);
+            color: var(--bg-dark);
+            padding: 8px 14px;
+            border-radius: 8px;
+            font-size: 12px;
+            white-space: nowrap;
+            max-width: 280px;
+            white-space: normal;
+            text-align: left;
+            line-height: 1.5;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.2s ease;
+            z-index: 100;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+        }
+
+        .glossary-term::before {
+            content: '?';
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 14px;
+            height: 14px;
+            background: var(--text-muted);
+            color: var(--bg-dark);
+            border-radius: 50%;
+            font-size: 9px;
+            font-weight: 700;
+            margin-left: 4px;
+            vertical-align: super;
+        }
+
+        .glossary-term:hover::after {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        /* Marketing High-Value Section */
+        .priority-intro {
+            display: flex;
+            justify-content: center;
+            gap: 16px;
+            margin-bottom: 40px;
+            flex-wrap: wrap;
+        }
+
+        .priority-badge {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            border-radius: 100px;
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .priority-badge.high {
+            background: rgba(0, 230, 118, 0.15);
+            color: var(--accent-green);
+            border: 1px solid rgba(0, 230, 118, 0.3);
+        }
+
+        .priority-badge.medium {
+            background: rgba(68, 138, 255, 0.15);
+            color: var(--accent-blue);
+            border: 1px solid rgba(68, 138, 255, 0.3);
+        }
+
+        .priority-badge.low {
+            background: rgba(139, 92, 246, 0.15);
+            color: var(--accent-purple);
+            border: 1px solid rgba(139, 92, 246, 0.3);
+        }
+
+        .priority-star {
+            font-size: 10px;
+            letter-spacing: -2px;
+        }
+
+        /* Marketing Use Case Cards */
+        .marketing-usecase {
+            background: var(--bg-card);
+            border: 1px solid var(--border-card);
+            border-radius: 20px;
+            padding: 32px;
+            margin-bottom: 20px;
+            transition: all 0.3s ease;
+        }
+
+        .marketing-usecase:hover {
+            border-color: rgba(255,255,255,0.12);
+        }
+
+        .usecase-header {
+            display: flex;
+            align-items: flex-start;
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+
+        .usecase-priority {
+            font-size: 14px;
+            letter-spacing: -2px;
+            padding: 6px 12px;
+            border-radius: 8px;
+            flex-shrink: 0;
+        }
+
+        .usecase-priority.high {
+            background: rgba(0, 230, 118, 0.15);
+            color: var(--accent-green);
+        }
+
+        .usecase-priority.medium {
+            background: rgba(68, 138, 255, 0.15);
+            color: var(--accent-blue);
+        }
+
+        .usecase-priority.low {
+            background: rgba(139, 92, 246, 0.15);
+            color: var(--accent-purple);
+        }
+
+        .usecase-title-group h3 {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .usecase-title-group code {
+            font-family: 'Space Mono', monospace;
+            font-size: 12px;
+            color: var(--accent-green);
+            background: rgba(0, 230, 118, 0.08);
+            padding: 2px 8px;
+            border-radius: 4px;
+        }
+
+        .usecase-desc {
+            color: var(--text-secondary);
+            font-size: 14px;
+            line-height: 1.7;
+            margin-bottom: 20px;
+            padding-left: 52px;
+        }
+
+        /* Tabs */
+        .usecase-tabs {
+            display: flex;
+            gap: 4px;
+            margin-bottom: 16px;
+            border-bottom: 1px solid var(--border-subtle);
+            padding-bottom: 12px;
+        }
+
+        .tab-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            font-size: 13px;
+            padding: 8px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: inherit;
+        }
+
+        .tab-btn:hover {
+            color: var(--text-secondary);
+            background: rgba(255,255,255,0.03);
+        }
+
+        .tab-btn.active {
+            color: var(--accent-green);
+            background: rgba(0, 230, 118, 0.08);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .tab-inner {
+            padding-left: 8px;
+        }
+
+        /* Benefit List */
+        .benefit-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .benefit-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 12px;
+            background: rgba(0,0,0,0.2);
+            border-radius: 12px;
+        }
+
+        .benefit-icon {
+            font-size: 20px;
+            flex-shrink: 0;
+        }
+
+        .benefit-item strong {
+            font-size: 14px;
+            font-weight: 600;
+            display: block;
+            margin-bottom: 4px;
+        }
+
+        .benefit-item p {
+            font-size: 13px;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+
+        /* Command Examples */
+        .command-examples {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+
+        .cmd-example {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 14px;
+            background: rgba(0,0,0,0.3);
+            border-radius: 8px;
+            flex-wrap: wrap;
+        }
+
+        .cmd-example code {
+            font-family: 'Space Mono', monospace;
+            font-size: 12px;
+            color: var(--accent-green);
+        }
+
+        .cmd-desc {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        /* Tip Box */
+        .tip-box {
+            background: rgba(179, 136, 255, 0.08);
+            border: 1px solid rgba(179, 136, 255, 0.2);
+            border-radius: 12px;
+            padding: 16px;
+            display: flex;
+            gap: 12px;
+        }
+
+        .tip-icon {
+            font-size: 20px;
+            flex-shrink: 0;
+        }
+
+        .tip-box p {
+            font-size: 13px;
+            color: var(--text-secondary);
+            line-height: 1.7;
+        }
+
+        .tip-box strong {
+            color: var(--accent-purple);
+        }
+
+        /* Quote Inline */
+        .quote-inline {
+            margin-top: 16px;
+            padding: 16px;
+            background: rgba(179, 136, 255, 0.05);
+            border-left: 3px solid var(--accent-purple);
+            border-radius: 0 8px 8px 0;
+        }
+
+        .quote-inline p {
+            font-size: 13px;
+            color: var(--text-secondary);
+            font-style: italic;
+            line-height: 1.7;
+        }
+
+        /* Scenario Steps */
+        .scenario-steps {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+
+        .scenario-step {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 8px 12px;
+            background: rgba(0,0,0,0.2);
+            border-radius: 8px;
+        }
+
+        .step-num {
+            width: 24px;
+            height: 24px;
+            background: var(--accent-purple);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+
+        .scenario-step code {
+            font-family: 'Space Mono', monospace;
+            font-size: 11px;
+            color: var(--accent-green);
+        }
+
+        .scenario-step p {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        /* Output Preview */
+        .output-preview {
+            margin-top: 12px;
+        }
+
+        .output-label {
+            font-size: 12px;
+            color: var(--text-muted);
+            display: block;
+            margin-bottom: 8px;
+        }
+
+        .output-box {
+            background: rgba(0, 230, 118, 0.05);
+            border: 1px solid rgba(0, 230, 118, 0.2);
+            border-radius: 8px;
+            padding: 16px;
+        }
+
+        .output-box p {
+            font-size: 13px;
+            color: var(--text-secondary);
+            line-height: 1.8;
+        }
+
+        .output-box strong {
+            color: var(--text-primary);
+        }
+
+        /* Dialog Preview */
+        .dialog-preview {
+            background: rgba(0,0,0,0.3);
+            border-radius: 12px;
+            padding: 20px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .dialog-line {
+            margin-bottom: 12px;
+            padding: 10px 14px;
+            border-radius: 10px;
+            display: flex;
+            gap: 10px;
+        }
+
+        .dialog-line.ai {
+            background: rgba(179, 136, 255, 0.1);
+        }
+
+        .dialog-line.human {
+            background: rgba(0, 230, 118, 0.1);
+            flex-direction: row-reverse;
+        }
+
+        .dialog-label {
+            font-size: 11px;
+            font-weight: 600;
+            flex-shrink: 0;
+            min-width: 60px;
+        }
+
+        .dialog-line.ai .dialog-label {
+            color: var(--accent-purple);
+        }
+
+        .dialog-line.human .dialog-label {
+            color: var(--accent-green);
+            text-align: right;
+        }
+
+        .dialog-line p {
+            font-size: 13px;
+            color: var(--text-secondary);
+            line-height: 1.6;
+        }
+
+        /* Topic Tags */
+        .topic-suggestions {
+            margin-bottom: 16px;
+        }
+
+        .topic-suggestions h4 {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-bottom: 10px;
+        }
+
+        .topic-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .topic-tag {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid var(--border-card);
+            padding: 6px 12px;
+            border-radius: 100px;
+            font-size: 12px;
+            color: var(--text-secondary);
+            transition: all 0.2s;
+        }
+
+        .topic-tag:hover {
+            border-color: var(--accent-purple);
+            color: var(--accent-purple);
+        }
+
+        /* Recommended Workflow */
+        .recommended-workflow {
+            background: linear-gradient(135deg, rgba(0, 230, 118, 0.05) 0%, rgba(68, 138, 255, 0.05) 100%);
+            border: 1px solid rgba(0, 230, 118, 0.2);
+            border-radius: 24px;
+            padding: 40px;
+            margin-top: 32px;
+            text-align: center;
+        }
+
+        .recommended-workflow h3 {
+            font-size: 22px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .workflow-desc {
+            color: var(--text-secondary);
+            font-size: 14px;
+            margin-bottom: 32px;
+        }
+
+        .workflow-steps {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 24px;
+        }
+
+        .workflow-step {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 16px 24px;
+            background: var(--bg-card);
+            border-radius: 12px;
+            border: 1px solid var(--border-card);
+            max-width: 500px;
+            width: 100%;
+            text-align: left;
+        }
+
+        .step-time {
+            font-family: 'Space Mono', monospace;
+            font-size: 11px;
+            color: var(--accent-green);
+            background: rgba(0, 230, 118, 0.1);
+            padding: 4px 8px;
+            border-radius: 4px;
+            flex-shrink: 0;
+        }
+
+        .step-content {
+            flex: 1;
+        }
+
+        .step-content code {
+            font-family: 'Space Mono', monospace;
+            font-size: 12px;
+            color: var(--accent-green);
+            display: block;
+            margin-bottom: 4px;
+        }
+
+        .step-content p {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .workflow-arrow {
+            font-size: 20px;
+            color: var(--accent-green);
+        }
+
+        .workflow-total {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .total-time {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--accent-green);
+        }
+
+        .total-note {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        /* Quick Reference Table */
+        .quick-reference {
+            margin-top: 32px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-card);
+            border-radius: 20px;
+            padding: 32px;
+        }
+
+        .quick-reference h3 {
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .ref-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .ref-table th {
+            text-align: left;
+            padding: 12px 16px;
+            font-size: 12px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .ref-table td {
+            padding: 14px 16px;
+            font-size: 14px;
+            color: var(--text-secondary);
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .ref-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .ref-table td code {
+            font-family: 'Space Mono', monospace;
+            font-size: 12px;
+            color: var(--accent-green);
+            background: rgba(0, 230, 118, 0.08);
+            padding: 2px 8px;
+            border-radius: 4px;
+        }
+
+        .priority-dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-right: 4px;
+        }
+
+        .priority-dot.high {
+            background: var(--accent-green);
+        }
+
+        .priority-dot.medium {
+            background: var(--accent-blue);
+        }
+
+        .priority-dot.low {
+            background: var(--accent-purple);
+        }
+
+        /* Responsive */
+        @media (max-width: 600px) {
+            .usecase-desc {
+                padding-left: 0;
+            }
+            
+            .usecase-tabs {
+                flex-wrap: wrap;
+            }
+            
+            .workflow-step {
+                flex-direction: column;
+                align-items: flex-start;
+                text-align: left;
+            }
+            
+            .ref-table {
+                font-size: 12px;
+            }
+            
+            .ref-table th, .ref-table td {
+                padding: 10px 8px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="noise-overlay"></div>
+
+    <nav class="nav">
+        <div class="nav-brand">
+            <span>g</span>stack <span style="margin-left: 8px; opacity: 0.5;">/</span> 普通人版
+        </div>
+        <div class="nav-links">
+            <a href="#what">这是什么</a>
+            <a href="#how">怎么工作</a>
+            <a href="#commands">23个专家</a>
+            <a href="#marketing">营销应用</a>
+            <a href="#start">快速上手</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <!-- Hero Section -->
+        <section class="hero" id="top">
+            <div class="hero-badge">YC 掌门人的 AI 工具箱</div>
+            <h1><span class="g">g</span><span class="stack">stack</span></h1>
+            <p class="hero-subtitle">
+                一个人写代码，像有一支 23 人的虚拟工程团队帮你干活<br>
+                不用付工资，不用开会，随时待命
+            </p>
+
+            <div class="stats-row">
+                <div class="stat-card">
+                    <div class="stat-number">60<span style="font-size: 20px;">万</span></div>
+                    <div class="stat-label">60天产出代码行数</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">2<span style="font-size: 20px;">万</span></div>
+                    <div class="stat-label">单日最高产出</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">23</div>
+                    <div class="stat-label">虚拟专家角色</div>
+                </div>
+            </div>
+
+            <div class="scroll-hint">
+                <span>往下滚动了解更多</span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 5v14M5 12l7 7 7-7"/>
+                </svg>
+            </div>
+        </section>
+
+        <!-- What is this Section -->
+        <section class="section" id="what">
+            <div class="section-header">
+                <div class="section-label">第一章</div>
+                <h2 class="section-title">这是什么？</h2>
+            </div>
+
+            <div class="intro-card">
+                <h2>简单说，gstack 是一个「AI 虚拟团队」</h2>
+                <p>
+                    想象你是一个<span class="highlight">营销人</span>，以前你要做一场活动，需要：
+                    文案写手、设计师、投放专员、数据分析师……一群人配合。
+                </p>
+                <p>
+                    <strong>gstack</strong> 就是把这种「团队作战」的模式，搬到了<span class="highlight">写代码</span>这件事上。
+                </p>
+                <p>
+                    以前你写代码 = 一个人吭哧吭哧写<br>
+                    现在你写代码 = <span class="highlight">23 个 AI 专家</span>围着你转<br>
+                    想让谁帮忙，打个「命令」就行
+                </p>
+                <p>
+                    <strong>这 23 个专家是谁？</strong><br>
+                    👔 产品战略顾问、🏗️ 技术架构师、🎨 设计审美师、🧪 测试工程师、🔒 安全审计员、🚀 发布专员……
+                </p>
+                <p>
+                    <strong>谁做的？</strong> Garry Tan，<span class="highlight">Y Combinator</span>（美国最大创业加速器）的 CEO。<br>
+                    他们公司投了 Airbnb、Dropbox、Stripe 这些公司。<br>
+                    他自己用这个工具，60 天写了 60 万行代码。
+                </p>
+            </div>
+        </section>
+
+        <!-- How it works Section -->
+        <section class="section" id="how">
+            <div class="section-header">
+                <div class="section-label">第二章</div>
+                <h2 class="section-title">它是怎么工作的？</h2>
+                <p class="section-desc">类比一下就懂了</p>
+            </div>
+
+            <div class="analogy-grid">
+                <div class="analogy-card">
+                    <div class="analogy-icon">🍳</div>
+                    <h3>以前请厨师</h3>
+                    <p>你想吃火锅，要雇一个厨师团队：切菜、炒料、摆盘、调味……每个人只干一件事。</p>
+                </div>
+                <div class="analogy-card">
+                    <div class="analogy-icon">🧑‍🍳</div>
+                    <h3>现在用料理包</h3>
+                    <p>gstack 就像一个超级料理包，里面有 23 种食材（专家）。你想做什么菜，它就给你配什么料。</p>
+                </div>
+                <div class="analogy-card">
+                    <div class="analogy-icon">💡</div>
+                    <h3>你下命令就行</h3>
+                    <p>不用学切菜，直接说：「来个宫保鸡丁」，它就给你做好端上来。</p>
+                </div>
+            </div>
+
+            <div class="comparison-visual" style="margin-top: 48px;">
+                <div class="comparison-row">
+                    <div class="comparison-side old">
+                        <h4>以前：需要一整队人</h4>
+                        <div class="team-visual">
+                            <div class="person-mini ceo">👔</div>
+                            <div class="person-mini eng">💻</div>
+                            <div class="person-mini eng">💻</div>
+                            <div class="person-mini eng">💻</div>
+                            <div class="person-mini design">🎨</div>
+                            <div class="person-mini design">🎨</div>
+                            <div class="person-mini qa">🧪</div>
+                            <div class="person-mini sec">🔒</div>
+                            <div class="person-mini rel">🚀</div>
+                        </div>
+                        <p class="comparison-label">9 个人，工资 + 沟通成本</p>
+                    </div>
+
+                    <div class="comparison-arrow">→</div>
+
+                    <div class="comparison-side new">
+                        <h4>现在：你 + gstack</h4>
+                        <div class="team-visual" style="flex-direction: column; gap: 12px;">
+                            <div class="single-you float">🧑‍💻</div>
+                            <p class="comparison-label">1 个人 + 23 个 AI 专家</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- The 23 Experts Section -->
+        <section class="section" id="commands">
+            <div class="section-header">
+                <div class="section-label">第三章</div>
+                <h2 class="section-title">23 个虚拟专家</h2>
+                <p class="section-desc">点开看看每个专家能帮你做什么</p>
+            </div>
+
+            <p class="commands-intro">
+                每一个「<code>/</code>」开头的命令，就是召唤一个专家。<br>
+                就像你在公司群里 @ 一个人一样自然。
+            </p>
+
+            <div class="accordion">
+                <!-- CEO Review -->
+                <div class="accordion-item">
+                    <div class="accordion-header">
+                        <div class="accordion-icon orange">👔</div>
+                        <div class="accordion-title">
+                            <h4>产品战略顾问</h4>
+                            <code>/plan-ceo-review</code>
+                        </div>
+                        <div class="accordion-meta">帮你想清楚方向</div>
+                        <div class="accordion-arrow">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M6 9l6 6 6-6"/>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="accordion-content">
+                        <div class="accordion-body">
+                            <p>这个专家会像 CEO 一样审视你的产品想法：</p>
+                            <ul style="color: var(--text-secondary); font-size: 14px; line-height: 1.8; margin-bottom: 16px; padding-left: 20px;">
+                                <li>你这个功能真的是用户需要的吗？</li>
+                                <li>有没有更简单的解法？</li>
+                                <li>做完了能带来什么价值？</li>
+                            </ul>
+                            <p>就像你做一个营销方案，让总监帮你 review 一样。</p>
+                            <div class="example">使用场景：你想加一个新功能，<code>/plan-ceo-review</code> 先帮你想清楚值不值得做</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Design Review -->
+                <div class="accordion-item">
+                    <div class="accordion-header">
+                        <div class="accordion-icon pink">🎨</div>
+                        <div class="accordion-title">
+                            <h4>设计审美师</h4>
+                            <code>/design-review</code>
+                        </div>
+                        <div class="accordion-meta">帮你把控视觉质量</div>
+                        <div class="accordion-arrow">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M6 9l6 6 6-6"/>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="accordion-content">
+                        <div class="accordion-body">
+                            <p>AI 生成的设计往往很「塑料」，这个专家帮你把关：</p>
+                            <ul style="color: var(--text-secondary); font-size: 14px; line-height: 1.8; margin-bottom: 16px; padding-left: 20px;">
+                                <li>这个按钮位置合理吗？</li>
+                                <li>颜色搭配看起来舒服吗？</li>
+                                <li>用户第一眼会注意到什么？</li>
+                            </ul>
+                            <p>就像你做完设计稿，给设计总监过目一样。</p>
+                            <div class="example">使用场景：AI 帮你生成了一个落地页，<code>/design-review</code> 告诉你哪里看着不对劲</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- QA -->
+                <div class="accordion-item">
+                    <div class="accordion-header">
+                        <div class="accordion-icon purple">🧪</div>
+                        <div class="accordion-title">
+                            <h4>测试工程师</h4>
+                            <code>/qa</code>
+                        </div>
+                        <div class="accordion-meta">帮你测试功能是否正常</div>
+                        <div class="accordion-arrow">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M6 9l6 6 6-6"/>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="accordion-content">
+                        <div class="accordion-body">
+                            <p>帮你打开浏览器，模拟真实用户操作：</p>
+                            <ul style="color: var(--text-secondary); font-size: 14px; line-height: 1.8; margin-bottom: 16px; padding-left: 20px;">
+                                <li>点击按钮会不会跳转？</li>
+                                <li>表单填写会不会报错？</li>
+                                <li>手机上看会不会变形？</li>
+                            </ul>
+                            <p>就像你雇了一个人，专门帮你「点点点」测试。</p>
+                            <div class="example">使用场景：上线前 <code>/qa</code> 帮你把页面所有功能都测一遍，不会漏掉问题</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Browse -->
+                <div class="accordion-item">
+                    <div class="accordion-header">
+                        <div class="accordion-icon blue">🔍</div>
+                        <div class="accordion-title">
+                            <h4>网页调研员</h4>
+                            <code>/browse</code>
+                        </div>
+                        <div class="accordion-meta">帮你分析竞品网站</div>
+                        <div class="accordion-arrow">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M6 9l6 6 6-6"/>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="accordion-content">
+                        <div class="accordion-body">
+                            <p>帮你抓取和分析任意网页：</p>
+                            <ul style="color: var(--text-secondary); font-size: 14px; line-height: 1.8; margin-bottom: 16px; padding-left: 20px;">
+                                <li>竞品首页放了哪些卖点？</li>
+                                <li>他们的定价页面怎么设计的？</li>
+                                <li>他们的产品功能有什么？</li>
+                            </ul>
+                            <p>就像你派了一个人帮你「偷看」对手网站，还帮你整理成报告。</p>
+                            <div class="example">使用场景：<code>/browse https://www.plaud.ai</code> 帮你分析 Plaud 首页结构</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Office Hours -->
+                <div class="accordion-item">
+                    <div class="accordion-header">
+                        <div class="accordion-icon green">💡</div>
+                        <div class="accordion-title">
+                            <h4>策略顾问</h4>
+                            <code>/office-hours</code>
+                        </div>
+                        <div class="accordion-meta">帮你梳理思路</div>
+                        <div class="accordion-arrow">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M6 9l6 6 6-6"/>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="accordion-content">
+                        <div class="accordion-body">
+                            <p>这个最特别，它会像 YC 导师一样跟你「聊」：</p>
+                            <ul style="color: var(--text-secondary); font-size: 14px; line-height: 1.8; margin-bottom: 16px; padding-left: 20px;">
+                                <li>你现在的困境是什么？</li>
+                                <li>你有几个选项？各有什么利弊？</li>
+                                <li>我建议你怎么做，为什么？</li>
+                            </ul>
+                            <p>YC 是美国最著名的创业孵化器，他们的 Office Hours 出了名的犀利高效。这个命令就是把这个体验搬过来。</p>
+                            <div class="example">使用场景：Q2 营销策略想不清楚？<code>/office-hours</code> 帮你像跟导师聊天一样理清思路</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CSO -->
+                <div class="accordion-item">
+                    <div class="accordion-header">
+                        <div class="accordion-icon red">🔒</div>
+                        <div class="accordion-title">
+                            <h4>安全审计员</h4>
+                            <code>/cso</code>
+                        </div>
+                        <div class="accordion-meta">帮你检查安全隐患</div>
+                        <div class="accordion-arrow">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M6 9l6 6 6-6"/>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="accordion-content">
+                        <div class="accordion-body">
+                            <p>帮你检查网站有没有安全漏洞：</p>
+                            <ul style="color: var(--text-secondary); font-size: 14px; line-height: 1.8; margin-bottom: 16px; padding-left: 20px;">
+                                <li>用户密码会不会被盗？</li>
+                                <li>支付信息安不安全？</li>
+                                <li>有没有被黑客攻击的风险？</li>
+                            </ul>
+                            <p>就像你请了一个白帽黑客，专门帮你「攻击」自己的网站，找出漏洞。</p>
+                            <div class="example">使用场景：网站要接支付功能？<code>/cso</code> 先帮你过一遍安全关</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Investigate -->
+                <div class="accordion-item">
+                    <div class="accordion-header">
+                        <div class="accordion-icon blue">🔧</div>
+                        <div class="accordion-title">
+                            <h4>调试工程师</h4>
+                            <code>/investigate</code>
+                        </div>
+                        <div class="accordion-meta">帮你排查问题</div>
+                        <div class="accordion-arrow">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M6 9l6 6 6-6"/>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="accordion-content">
+                        <div class="accordion-body">
+                            <p>代码出问题了？它帮你「看病」：</p>
+                            <ul style="color: var(--text-secondary); font-size: 14px; line-height: 1.8; margin-bottom: 16px; padding-left: 20px;">
+                                <li>报错信息是什么意思？</li>
+                                <li>问题出在哪一行代码？</li>
+                                <li>应该怎么修复？</li>
+                            </ul>
+                            <p>就像你有个随叫随到的技术support，有问必答。</p>
+                            <div class="example">使用场景：页面打不开，<code>/investigate</code> 帮你定位问题在哪</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Ship -->
+                <div class="accordion-item">
+                    <div class="accordion-header">
+                        <div class="accordion-icon green">🚀</div>
+                        <div class="accordion-title">
+                            <h4>发布工程师</h4>
+                            <code>/ship</code>
+                        </div>
+                        <div class="accordion-meta">帮你一键发布</div>
+                        <div class="accordion-arrow">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M6 9l6 6 6-6"/>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="accordion-content">
+                        <div class="accordion-body">
+                            <p>写完代码要发布？它帮你包办：</p>
+                            <ul style="color: var(--text-secondary); font-size: 14px; line-height: 1.8; margin-bottom: 16px; padding-left: 20px;">
+                                <li>自动生成更新说明</li>
+                                <li>帮你写代码审查</li>
+                                <li>一键发布到线上</li>
+                            </ul>
+                            <p>就像你写完文章，它帮你排版、校对、定时发布。</p>
+                            <div class="example">使用场景：功能做完了，<code>/ship</code> 帮你生成 PR，附赠 changelog</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <p style="text-align: center; color: var(--text-muted); font-size: 13px; margin-top: 32px;">
+                还有更多专家（架构师、性能优化、代码审查……），<br>
+                点击上方卡片展开查看详情 👆
+            </p>
+        </section>
+
+        <!-- Quote Section -->
+        <section class="quote-section">
+            <div class="section-header">
+                <div class="section-label">他们怎么说</div>
+            </div>
+            <div class="quote-card">
+                <p class="quote-text">
+                    我从 12 月以来基本没手写过代码了。<br>
+                    同一个人，不同的工具时代。
+                </p>
+                <p class="quote-author">
+                    — <strong>Andrej Karpathy</strong>，OpenAI 联合创始人<br>
+                    <span style="color: var(--text-muted);">（就是训练出 ChatGPT 那家公司的创始人之一）</span>
+                </p>
+            </div>
+        </section>
+
+        <!-- Quick Start Section -->
+        <section class="section" id="start">
+            <div class="section-header">
+                <div class="section-label">第四章</div>
+                <h2 class="section-title">营销人怎么用？</h2>
+                <p class="section-desc">推荐给你的使用路径</p>
+            </div>
+
+            <div class="usecase-grid">
+                <div class="usecase-card">
+                    <div class="usecase-step">1</div>
+                    <h4>竞品调研</h4>
+                    <p>想了解竞争对手怎么做的？<br><code>/browse</code> 帮你批量抓取分析</p>
+                </div>
+                <div class="usecase-card">
+                    <div class="usecase-step">2</div>
+                    <h4>策略梳理</h4>
+                    <p>营销方案想不清楚？<br><code>/office-hours</code> 帮你像 YC 导师一样想清楚</p>
+                </div>
+                <div class="usecase-card">
+                    <div class="usecase-step">3</div>
+                    <h4>方案审视</h4>
+                    <p>做完方案想找个人挑战你？<br><code>/plan-ceo-review</code> 从更高视角审视</p>
+                </div>
+                <div class="usecase-card">
+                    <div class="usecase-step">4</div>
+                    <h4>页面测试</h4>
+                    <p>落地页做完了想测一下？<br><code>/qa</code> 自动帮你打开浏览器测试</p>
+                </div>
+                <div class="usecase-card">
+                    <div class="usecase-step">5</div>
+                    <h4>问题排查</h4>
+                    <p>网站出了奇怪的问题？<br><code>/investigate</code> 帮你定位原因</p>
+                </div>
+                <div class="usecase-card">
+                    <div class="usecase-step">6</div>
+                    <h4>每周复盘</h4>
+                    <p>想看看这周产出多少？<br><code>/retro</code> 帮你回顾总结</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Marketing High-Value Section -->
+        <section class="section" id="marketing">
+            <div class="section-header">
+                <div class="section-label">第五章</div>
+                <h2 class="section-title">营销人高价值应用</h2>
+                <p class="section-desc">从竞品调研到策略梳理，这些用法最有价值</p>
+            </div>
+
+            <!-- Priority Matrix -->
+            <div class="priority-intro">
+                <div class="priority-badge high">
+                    <span class="priority-star">★★★</span>
+                    最高价值 · 必学
+                </div>
+                <div class="priority-badge medium">
+                    <span class="priority-star">★★</span>
+                    高价值 · 推荐
+                </div>
+                <div class="priority-badge low">
+                    <span class="priority-star">★</span>
+                    有价值 · 备用
+                </div>
+            </div>
+
+            <!-- Use Case 1: Browse (Highest Value) -->
+            <div class="marketing-usecase">
+                <div class="usecase-header">
+                    <div class="usecase-priority high">★★★</div>
+                    <div class="usecase-title-group">
+                        <h3>竞品情报收集</h3>
+                        <code>/browse</code>
+                    </div>
+                </div>
+                <p class="usecase-desc">帮你「偷看」对手网站，自动抓取并整理成报告。营销人做竞品分析的第一件事。</p>
+                
+                <div class="usecase-tabs">
+                    <button class="tab-btn active" data-tab="browse-why">为什么有用</button>
+                    <button class="tab-btn" data-tab="browse-how">具体用法</button>
+                    <button class="tab-btn" data-tab="browse-example">真实案例</button>
+                </div>
+                
+                <div class="tab-content active" id="browse-why">
+                    <div class="tab-inner">
+                        <div class="benefit-list">
+                            <div class="benefit-item">
+                                <span class="benefit-icon">🔍</span>
+                                <div>
+                                    <strong>批量抓取</strong>
+                                    <p>一次看 5-10 个竞品，快速摸清市场格局</p>
+                                </div>
+                            </div>
+                            <div class="benefit-item">
+                                <span class="benefit-icon">📊</span>
+                                <div>
+                                    <strong>结构化输出</strong>
+                                    <p>自动整理成：卖点、定价、CTA、功能对比</p>
+                                </div>
+                            </div>
+                            <div class="benefit-item">
+                                <span class="benefit-icon">⚡</span>
+                                <div>
+                                    <strong>省时间</strong>
+                                    <p>原来要 2 小时的竞品调研，现在 10 分钟搞定</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="tab-content" id="browse-how">
+                    <div class="tab-inner">
+                        <div class="command-examples">
+                            <div class="cmd-example">
+                                <code>/browse https://www.plaud.ai</code>
+                                <span class="cmd-desc">→ 分析 Plaud 首页结构</span>
+                            </div>
+                            <div class="cmd-example">
+                                <code>/browse https://www.plaud.ai/pricing</code>
+                                <span class="cmd-desc">→ 分析定价策略</span>
+                            </div>
+                            <div class="cmd-example">
+                                <code>/browse [多个竞品URL]</code>
+                                <span class="cmd-desc">→ 批量对比分析</span>
+                            </div>
+                        </div>
+                        <div class="tip-box">
+                            <span class="tip-icon">💡</span>
+                            <p><strong>营销人可以这样用：</strong><br>
+                            竞品首页首屏放了什么卖点？他们的 CTA 按钮文字是什么？
+                            定价页面怎么设计的？他们有没有社会证明？</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="tab-content" id="browse-example">
+                    <div class="tab-inner">
+                        <div class="example-scenario">
+                            <h4>📌 场景：分析 Plaud NotePin S</h4>
+                            <div class="scenario-steps">
+                                <div class="scenario-step">
+                                    <span class="step-num">1</span>
+                                    <code>/browse https://www.plaud.ai</code>
+                                    <p>→ 抓取首屏文案、产品定位</p>
+                                </div>
+                                <div class="scenario-step">
+                                    <span class="step-num">2</span>
+                                    <code>/browse https://www.plaud.ai/note-pin</code>
+                                    <p>→ 分析 NotePin 产品页</p>
+                                </div>
+                                <div class="scenario-step">
+                                    <span class="step-num">3</span>
+                                    <code>/browse https://www.plaud.ai/pricing</code>
+                                    <p>→ 定价策略对比</p>
+                                </div>
+                            </div>
+                            <div class="output-preview">
+                                <span class="output-label">AI 输出示例：</span>
+                                <div class="output-box">
+                                    <p>📊 <strong>Plaud 首屏分析</strong></p>
+                                    <p>• 主标题：AI Anywhere, Remember Everything</p>
+                                    <p>• 核心卖点：语音转文字 AI、全天候录音</p>
+                                    <p>• CTA：「Start Free」按钮</p>
+                                    <p>• 社会证明：Featured in Forbes, TechCrunch</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Use Case 2: Office Hours (Highest Value) -->
+            <div class="marketing-usecase">
+                <div class="usecase-header">
+                    <div class="usecase-priority high">★★★</div>
+                    <div class="usecase-title-group">
+                        <h3>策略梳理与决策</h3>
+                        <code>/office-hours</code>
+                    </div>
+                </div>
+                <p class="usecase-desc">像 YC 导师一样跟你「聊」，帮你把模糊的想法理清楚。营销人最独特的使用场景。</p>
+                
+                <div class="usecase-tabs">
+                    <button class="tab-btn active" data-tab="office-why">为什么有用</button>
+                    <button class="tab-btn" data-tab="office-how">具体用法</button>
+                    <button class="tab-btn" data-tab="office-example">真实案例</button>
+                </div>
+                
+                <div class="tab-content active" id="office-why">
+                    <div class="tab-inner">
+                        <div class="benefit-list">
+                            <div class="benefit-item">
+                                <span class="benefit-icon">🎯</span>
+                                <div>
+                                    <strong>强迫你思考</strong>
+                                    <p>YC 导师会追问：「为什么？」「有没有更简单的办法？」</p>
+                                </div>
+                            </div>
+                            <div class="benefit-item">
+                                <span class="benefit-icon">⚖️</span>
+                                <div>
+                                    <strong>利弊分析</strong>
+                                    <p>帮你把模糊的「感觉」变成结构化的「选项」</p>
+                                </div>
+                            </div>
+                            <div class="benefit-item">
+                                <span class="benefit-icon">💪</span>
+                                <div>
+                                    <strong>给建议</strong>
+                                    <p>不会只问问题，最后会给你一个建议方向</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="quote-inline">
+                            <p>「YC Office Hours 是他们孵化器的核心环节，出了名的犀利高效。
+                            这个命令把这个体验搬到了 AI 时代。」</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="tab-content" id="office-how">
+                    <div class="tab-inner">
+                        <div class="command-examples">
+                            <div class="cmd-example">
+                                <code>/office-hours</code>
+                                <span class="cmd-desc">→ 开始 YC 风格对话</span>
+                            </div>
+                        </div>
+                        <div class="topic-suggestions">
+                            <h4>📝 适合聊的话题：</h4>
+                            <div class="topic-tags">
+                                <span class="topic-tag">Q2 预算分配</span>
+                                <span class="topic-tag">市场进入决策</span>
+                                <span class="topic-tag">定价策略</span>
+                                <span class="topic-tag">渠道优先级</span>
+                                <span class="topic-tag">产品差异化</span>
+                                <span class="topic-tag">增长策略</span>
+                            </div>
+                        </div>
+                        <div class="tip-box">
+                            <span class="tip-icon">💡</span>
+                            <p><strong>营销人可以用它来：</strong><br>
+                            「$99 vs $149 vs $199 怎么定价？」<br>
+                            「Google Ads 还是 Meta Ads？」<br>
+                            「要不要进日本市场？」</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="tab-content" id="office-example">
+                    <div class="tab-inner">
+                        <div class="example-scenario">
+                            <h4>📌 场景：Flowtica Q2 预算怎么分配</h4>
+                            <div class="dialog-preview">
+                                <div class="dialog-line ai">
+                                    <span class="dialog-label">AI 导师：</span>
+                                    <p>你想聊什么？</p>
+                                </div>
+                                <div class="dialog-line human">
+                                    <span class="dialog-label">你：</span>
+                                    <p>Q2 预算怎么分配？Google Ads 还是 Meta Ads？</p>
+                                </div>
+                                <div class="dialog-line ai">
+                                    <span class="dialog-label">AI 导师：</span>
+                                    <p>好问题。先问你几个背景：<br>
+                                    1. 你们现在的用户画像是职场人还是消费者？<br>
+                                    2. 客单价是多少？<br>
+                                    3. 现在哪个渠道的 ROI 最高？</p>
+                                </div>
+                                <div class="dialog-line human">
+                                    <span class="dialog-label">你：</span>
+                                    <p>职场人为主，客单价 $199，现在 Google ROI 比较好</p>
+                                </div>
+                                <div class="dialog-line ai">
+                                    <span class="dialog-label">AI 导师：</span>
+                                    <p>明白了。我建议：<br>
+                                    <strong>70% Google / 30% Meta</strong><br>
+                                    理由：...（继续追问和解释）</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Use Case 3: QA (Medium Value) -->
+            <div class="marketing-usecase">
+                <div class="usecase-header">
+                    <div class="usecase-priority medium">★★</div>
+                    <div class="usecase-title-group">
+                        <h3>着陆页质量保障</h3>
+                        <code>/qa</code>
+                    </div>
+                </div>
+                <p class="usecase-desc">帮你自动打开浏览器，把页面所有按钮、表单、链接都测一遍。上线前必做，防止翻车。</p>
+                
+                <div class="usecase-tabs">
+                    <button class="tab-btn active" data-tab="qa-why">为什么有用</button>
+                    <button class="tab-btn" data-tab="qa-how">具体用法</button>
+                </div>
+                
+                <div class="tab-content active" id="qa-why">
+                    <div class="tab-inner">
+                        <div class="benefit-list">
+                            <div class="benefit-item">
+                                <span class="benefit-icon">🧪</span>
+                                <div>
+                                    <strong>自动点点点</strong>
+                                    <p>AI 模拟真实用户操作，不会漏掉表单验证</p>
+                                </div>
+                            </div>
+                            <div class="benefit-item">
+                                <span class="benefit-icon">📱</span>
+                                <div>
+                                    <strong>多端测试</strong>
+                                    <p>帮你看手机端、平板上显示正不正常</p>
+                                </div>
+                            </div>
+                            <div class="benefit-item">
+                                <span class="benefit-icon">🛡️</span>
+                                <div>
+                                    <strong>防翻车</strong>
+                                    <p>上线前发现表单报错，比上线后才发现好 100 倍</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="tab-content" id="qa-how">
+                    <div class="tab-inner">
+                        <div class="command-examples">
+                            <div class="cmd-example">
+                                <code>/qa https://flowtica.com</code>
+                                <span class="cmd-desc">→ 测试整站功能</span>
+                            </div>
+                            <div class="cmd-example">
+                                <code>/qa https://flowtica.com/scribe</code>
+                                <span class="cmd-desc">→ 测试特定页面</span>
+                            </div>
+                        </div>
+                        <div class="tip-box">
+                            <span class="tip-icon">💡</span>
+                            <p><strong>营销人用 QA 测试这些：</strong><br>
+                            • 表单提交能不能收到邮件<br>
+                            • 购物车 → checkout 有没有报错<br>
+                            • CTA 按钮跳转到对不对<br>
+                            • 手机上看页面会不会变形</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Use Case 4: Plan CEO Review (Medium Value) -->
+            <div class="marketing-usecase">
+                <div class="usecase-header">
+                    <div class="usecase-priority medium">★★</div>
+                    <div class="usecase-title-group">
+                        <h3>营销方案审视</h3>
+                        <code>/plan-ceo-review</code>
+                    </div>
+                </div>
+                <p class="usecase-desc">从 CEO/总监视角挑战你的营销方案，问你「值不值得做」。</p>
+                
+                <div class="usecase-tabs">
+                    <button class="tab-btn active" data-tab="ceo-why">为什么有用</button>
+                    <button class="tab-btn" data-tab="ceo-how">具体用法</button>
+                </div>
+                
+                <div class="tab-content active" id="ceo-why">
+                    <div class="tab-inner">
+                        <div class="benefit-list">
+                            <div class="benefit-item">
+                                <span class="benefit-icon">❓</span>
+                                <div>
+                                    <strong>挑战假设</strong>
+                                    <p>「你确定用户真的需要这个功能吗？」</p>
+                                </div>
+                            </div>
+                            <div class="benefit-item">
+                                <span class="benefit-icon">🔄</span>
+                                <div>
+                                    <strong>找替代方案</strong>
+                                    <p>「有没有更简单、更便宜的办法？」</p>
+                                </div>
+                            </div>
+                            <div class="benefit-item">
+                                <span class="benefit-icon">📈</span>
+                                <div>
+                                    <strong>算 ROI</strong>
+                                    <p>「做完了能带来多少价值？」</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="tab-content" id="ceo-how">
+                    <div class="tab-inner">
+                        <div class="command-examples">
+                            <div class="cmd-example">
+                                <code>/plan-ceo-review</code>
+                                <span class="cmd-desc">→ 输入你的营销方案</span>
+                            </div>
+                        </div>
+                        <div class="tip-box">
+                            <span class="tip-icon">💡</span>
+                            <p><strong>营销人用它来审视：</strong><br>
+                            • 「要不要投这个 KOL？」<br>
+                            • 「要不要做这个联名活动？」<br>
+                            • 「这个 landing page 改版值不值得做？」</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recommended Workflow -->
+            <div class="recommended-workflow">
+                <h3>🚀 推荐工作流（具体例子）</h3>
+                <p class="workflow-desc">以分析竞品 Plaud 为例，看看怎么组合使用</p>
+                
+                <div class="workflow-steps">
+                    <div class="workflow-step">
+                        <div class="step-time">10 分钟</div>
+                        <div class="step-content">
+                            <code>/browse https://www.plaud.ai</code>
+                            <p>→ 抓取首屏卖点、产品定位、CTA 设计</p>
+                        </div>
+                    </div>
+                    <div class="workflow-arrow">↓</div>
+                    <div class="workflow-step">
+                        <div class="step-time">20 分钟</div>
+                        <div class="step-content">
+                            <code>/office-hours</code>
+                            <p>→ 输入：「Plaud NotePin S 加了物理按钮，Flowtica 怎么差异化？」</p>
+                        </div>
+                    </div>
+                    <div class="workflow-arrow">↓</div>
+                    <div class="workflow-step">
+                        <div class="step-time">5 分钟</div>
+                        <div class="step-content">
+                            <code>/plan-ceo-review</code>
+                            <p>→ 输入你的差异化营销方案，让 AI 挑战</p>
+                        </div>
+                    </div>
+                    <div class="workflow-arrow">↓</div>
+                    <div class="workflow-step">
+                        <div class="step-time">10 分钟</div>
+                        <div class="step-content">
+                            <code>/qa https://flowtica.com/scribe</code>
+                            <p>→ 确保你做的着陆页功能正常</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="workflow-total">
+                    <span class="total-time">⏱️ 总计约 45 分钟</span>
+                    <span class="total-note">原来要 1-2 天，现在一个下午搞定</span>
+                </div>
+            </div>
+
+            <!-- Quick Reference Table -->
+            <div class="quick-reference">
+                <h3>📋 快速参考表</h3>
+                <table class="ref-table">
+                    <thead>
+                        <tr>
+                            <th>你想做什么</th>
+                            <th>用什么命令</th>
+                            <th>优先级</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>分析竞品网站</td>
+                            <td><code>/browse [URL]</code></td>
+                            <td><span class="priority-dot high"></span>★★★</td>
+                        </tr>
+                        <tr>
+                            <td>聊营销策略</td>
+                            <td><code>/office-hours</code></td>
+                            <td><span class="priority-dot high"></span>★★★</td>
+                        </tr>
+                        <tr>
+                            <td>测试着陆页</td>
+                            <td><code>/qa [URL]</code></td>
+                            <td><span class="priority-dot medium"></span>★★</td>
+                        </tr>
+                        <tr>
+                            <td>审视营销方案</td>
+                            <td><code>/plan-ceo-review</code></td>
+                            <td><span class="priority-dot medium"></span>★★</td>
+                        </tr>
+                        <tr>
+                            <td>排查技术问题</td>
+                            <td><code>/investigate</code></td>
+                            <td><span class="priority-dot low"></span>★</td>
+                        </tr>
+                        <tr>
+                            <td>每周复盘</td>
+                            <td><code>/retro</code></td>
+                            <td><span class="priority-dot low"></span>★</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Pros Cons -->
+        <section class="section">
+            <div class="section-header">
+                <div class="section-label">第六章</div>
+                <h2 class="section-title">适合你吗？</h2>
+                <p class="section-desc">先看看优缺点</p>
+            </div>
+
+            <div class="proscons">
+                <div class="proscons-card pros">
+                    <div class="proscons-header">
+                        <div class="proscons-icon">✓</div>
+                        <div class="proscons-title">优点</div>
+                    </div>
+                    <ul class="proscons-list">
+                        <li>免费开源，不用付工资</li>
+                        <li>一个人能干一个团队的活</li>
+                        <li>不用等同事，随时叫随时来</li>
+                        <li>帮你做决策，不只是执行</li>
+                        <li>YC 顶级导师的思维方式</li>
+                    </ul>
+                </div>
+                <div class="proscons-card cons">
+                    <div class="proscons-header">
+                        <div class="proscons-icon">!</div>
+                        <div class="proscons-title">局限</div>
+                    </div>
+                    <ul class="proscons-list">
+                        <li>需要学几个简单的命令</li>
+                        <li>主要是代码场景，营销场景有限</li>
+                        <li>结果还是要人工判断</li>
+                        <li>不是银弹，不能解决所有问题</li>
+                        <li>建议配合其他营销工具使用</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- CTA Section -->
+        <section class="cta-section" id="try">
+            <h2>想试试？</h2>
+            <p>
+                gstack 是开源项目，免费使用。<br>
+                它需要搭配 Claude Code 使用（也是一个免费工具）。
+            </p>
+            <div class="cta-buttons">
+                <a href="https://github.com/garrytan/gstack" target="_blank" class="cta-btn primary">
+                    <svg viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/>
+                    </svg>
+                    去 GitHub 看源码
+                </a>
+                <a href="https://github.com/garrytan/gstack/blob/main/README.md" target="_blank" class="cta-btn secondary">
+                    📖 查看安装教程
+                </a>
+            </div>
+        </section>
+    </div>
+
+    <footer>
+        <p>
+            <span style="opacity: 0.5;">gstack 可视化解析 ·</span>
+            <a href="https://github.com/garrytan/gstack" target="_blank">GitHub</a>
+            <span style="opacity: 0.5;">·</span>
+            Mark's Learning · 2026
+        </p>
+        <p style="margin-top: 8px; opacity: 0.5;">
+            本页面仅供学习交流，gstack 版权归 Garry Tan 所有
+        </p>
+    </footer>
+
+    <script>
+        // Accordion functionality
+        document.querySelectorAll('.accordion-header').forEach(header => {
+            header.addEventListener('click', () => {
+                const item = header.parentElement;
+                const isActive = item.classList.contains('active');
+
+                // Close all items
+                document.querySelectorAll('.accordion-item').forEach(i => {
+                    i.classList.remove('active');
+                });
+
+                // Open clicked item if it wasn't already open
+                if (!isActive) {
+                    item.classList.add('active');
+                }
+            });
+        });
+
+        // Smooth scroll for navigation
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function(e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'start'
+                    });
+                }
+            });
+        });
+
+        // Intersection Observer for scroll animations
+        const observerOptions = {
+            threshold: 0.1,
+            rootMargin: '0px 0px -50px 0px'
+        };
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.style.opacity = '1';
+                    entry.target.style.transform = 'translateY(0)';
+                }
+            });
+        }, observerOptions);
+
+        // Observe all sections
+        document.querySelectorAll('.section').forEach(section => {
+            section.style.opacity = '0';
+            section.style.transform = 'translateY(20px)';
+            section.style.transition = 'opacity 0.6s ease, transform 0.6s ease';
+            observer.observe(section);
+        });
+
+        // Tab functionality for marketing use cases
+        document.querySelectorAll('.usecase-tabs').forEach(tabContainer => {
+            tabContainer.addEventListener('click', (e) => {
+                if (e.target.classList.contains('tab-btn')) {
+                    const tabName = e.target.dataset.tab;
+                    const useCaseCard = e.target.closest('.marketing-usecase');
+
+                    // Update active tab button
+                    useCaseCard.querySelectorAll('.tab-btn').forEach(btn => {
+                        btn.classList.remove('active');
+                    });
+                    e.target.classList.add('active');
+
+                    // Update active tab content
+                    useCaseCard.querySelectorAll('.tab-content').forEach(content => {
+                        content.classList.remove('active');
+                    });
+                    useCaseCard.querySelector(`#${tabName}`).classList.add('active');
+                }
+            });
+        });
+    </script>
+</body>
+</html>
